@@ -1,0 +1,4 @@
+Atribut,Q1,Q3,IQR,Batas Bawah,Batas Atas,Jumlah Outlier,Persentase Outlier (%)
+cited_by_count,3041.0,6441.5,3400.5,-2059.75,11542.25,103,10.299999999999999
+in_degree,0.0,9.0,9.0,-13.5,22.5,79,7.9
+out_degree,0.0,11.0,11.0,-16.5,27.5,41,4.1000000000000005
