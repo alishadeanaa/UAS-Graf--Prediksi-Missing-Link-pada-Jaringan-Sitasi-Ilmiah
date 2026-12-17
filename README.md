@@ -1,96 +1,99 @@
-# Graph Citation Link Prediction
+# Prediksi Missing Link pada Jaringan Sitasi Ilmiah
 
-> **Status: progress sementara (per 8 Desember 2026).** Dokumen ini akan diperbarui seiring berjalannya proyek.
+Proyek UAS mata kuliah Graf Sains Data (S1 Sains Data, FMIPA Universitas Negeri Surabaya, kelas 2023-B), Kelompok 1 "Graph Sada".
 
-Proyek UAS Graf Sains Data: memprediksi hubungan sitasi (*link prediction*) pada jaringan sitasi paper ilmiah bertopik *Natural Language Processing*. Simpul = paper, sisi berarah = `source` mengutip `target`.
-
-## Ringkasan Progress
-
-| Tahap | Status | Keterangan |
+| Peran | Nama | NIM |
 |---|---|---|
-| 1. Scraping data | ✅ Selesai | 1.000 paper + 7.335 sitasi internal dari OpenAlex |
-| 2. EDA & validasi dataset | ✅ Selesai | Notebook + rekap hasil di `EDA/result/` |
-| 3. Preprocessing & split data (temporal, negative sampling) | ⏳ Belum | — |
-| 4. Pemodelan link prediction | ⏳ Belum | — |
-| 5. Evaluasi & laporan | ⏳ Belum | — |
+| Ketua | Alisha Deana Tabina | 23031554244 |
+| Anggota | Dayinta Agustina Zanuel | 23031554042 |
+| Anggota | Nadia Nafista | 23031554095 |
 
-## Struktur Repositori
+Proyek ini memprediksi hubungan sitasi yang tidak teramati (*missing link prediction*) pada graf berarah homogen. Simpulnya paper, dan busur `u → v` berarti paper `u` mengutip paper `v`. Model menggabungkan fitur struktur graf dengan representasi semantik judul dan abstrak dari SciBERT, lalu membandingkan tiga encoder GNN: GraphSAGE, GCN, dan GAT.
+
+Hasil sementara dan analisisnya ada di **[LAPORAN_PERKEMBANGAN.md](LAPORAN_PERKEMBANGAN.md)**.
+
+## Pertanyaan penelitian
+
+1. Apakah gabungan fitur struktur dan semantik lebih baik daripada fitur struktur saja, atau semantik saja tanpa GNN?
+2. Apakah kemiripan kosinus SciBERT sebagai fitur pasangan menambah kinerja?
+3. Dengan penanganan arah busur yang sama, bagaimana kinerja GraphSAGE, GCN, dan GAT dibandingkan satu sama lain?
+
+## Struktur repositori
 
 ```
 .
-├── code scraping/
-│   ├── scrape_citation_data.py   # scraper utama OpenAlex (paper + edges), bisa di-resume
-│   └── scrapping ieee.ipynb      # eksperimen awal scraping (Colab)
+├── README.md                      # dokumen ini
+├── LAPORAN_PERKEMBANGAN.md        # laporan perkembangan + hasil notebook final
 ├── data/
-│   ├── papers.csv                # 1.000 paper (dataset final)
-│   └── edges.csv                 # 7.335 relasi sitasi
-└── EDA/
-    ├── EDA_datasetGSD.ipynb      # analisis awal dataset
-    └── result/                   # output EDA (CSV rekap)
+│   ├── papers.csv                 # 1.000 paper (dataset final)
+│   └── edges.csv                  # 7.335 relasi sitasi
+├── notebooks/
+│   └── UAS_Graf_End_to_End.ipynb  # NOTEBOOK FINAL: data → EDA → split → fitur → model → evaluasi
+├── scraping/
+│   ├── scrape_citation_data.py    # scraper OpenAlex (bisa di-resume)
+│   └── scrapping_ieee.ipynb       # percobaan awal scraping, tidak dipakai untuk dataset final
+├── EDA/
+│   ├── EDA_datasetGSD.ipynb       # analisis awal dataset
+│   ├── EDA_dan_Prapemrosesan_Graf_Sitasi.ipynb
+│   ├── processed/                 # keluaran notebook prapemrosesan (embedding, split per seed, dsb.)
+│   └── result/                    # rekap EDA awal (CSV)
+├── draft_pipeline/                # versi lama pipeline yang dipecah dua notebook (arsip)
+│   ├── 01_EDA_Preprocessing.ipynb
+│   ├── 02_Modeling_Evaluation.ipynb
+│   └── processed/
+└── docs/
+    └── Proposal_Kel1_UAS_GSD.pdf  # proposal proyek
 ```
 
-## 1. Scraping Data
+Notebook acuan adalah `notebooks/UAS_Graf_End_to_End.ipynb`. Folder `EDA/` dan `draft_pipeline/` disimpan sebagai jejak pengerjaan. Isinya tidak dipakai oleh notebook final.
 
-Script `code scraping/scrape_citation_data.py` mengambil data dari [OpenAlex API](https://openalex.org) dengan pengaturan:
+## Dataset
 
-- Query: `"natural language processing"`, target 1.000 paper
-- Filter: tahun 2015–2026, `has_references:true`
-- Urutan: `cited_by_count` menurun (paper paling banyak dikutip)
-- Edge hanya disimpan bila **source dan target sama-sama ada** di dataset
-- Progres disimpan di `state.json`, sehingga bisa dilanjutkan saat kuota API habis (HTTP 429/401)
+Data diambil dari [OpenAlex API](https://openalex.org) dengan query `"natural language processing"`, tahun 2015–2026, filter `has_references:true`, diurutkan dari `cited_by_count` tertinggi. Busur hanya disimpan jika paper pengutip dan paper yang dikutip sama-sama ada di dataset.
+
+- `papers.csv`: `id, doi, title, year, cited_by_count, topic, subfield, abstract`
+- `edges.csv`: `source, target`
+
+Untuk mengambil ulang data:
 
 ```bash
 pip install requests pandas
-python "code scraping/scrape_citation_data.py" --query "natural language processing" --n-papers 1000
-# opsional: --api-key KEY  (atau env OPENALEX_API_KEY), --year-from, --year-to, --reset
+python scraping/scrape_citation_data.py --query "natural language processing" --n-papers 1000 --outdir data
+# opsional: --api-key KEY (atau env OPENALEX_API_KEY), --year-from, --year-to, --reset
 ```
 
-**Kolom `papers.csv`:** `id, doi, title, year, cited_by_count, topic, subfield, abstract`
-**Kolom `edges.csv`:** `source, target`
+## Menjalankan notebook final
 
-Catatan: notebook `scrapping ieee.ipynb` berisi percobaan awal dengan `paper_scraper.py` (multi-sumber: OpenAlex, Crossref, arXiv, S2). File `paper_scraper.py` belum ada di repo ini dan hasilnya tidak dipakai sebagai dataset final.
+Dependensi utama: `torch`, `torch-geometric`, `transformers`, `scikit-learn`, `networkx`, `pandas`, `numpy`, `matplotlib`, `seaborn`.
 
-## 2. Hasil EDA
+```bash
+pip install torch torch-geometric transformers scikit-learn networkx pandas numpy matplotlib seaborn
+jupyter notebook notebooks/UAS_Graf_End_to_End.ipynb
+```
 
-Notebook: `EDA/EDA_datasetGSD.ipynb` (pandas, numpy, networkx, matplotlib). Notebook membaca `papers.csv` dan `edges.csv` dari folder yang sama dengan notebook, jadi salin dulu file dari `data/` atau sesuaikan path-nya.
+Notebook mencari `papers.csv` dan `edges.csv` di `data/`, folder kerja, lalu `../data/`. Kalau tidak ketemu, file diunduh dari repositori GitHub kelompok. Model SciBERT (`allenai/scibert_scivocab_uncased`) diunduh otomatis saat pertama dijalankan. Notebook ini juga bisa dijalankan di Google Colab.
 
-### Karakteristik dataset
+Tiga flag di sel pertama mengatur jalannya eksperimen:
 
-| Karakteristik | Nilai |
-|---|---|
-| Jumlah publikasi | 1.000 |
-| Jumlah hubungan sitasi | 7.335 |
-| Rentang tahun | 2015–2026 |
-| Graph density | 0,7342% |
-| Graph sparsity | 99,2658% |
-| Imbalance ratio (edge : non-edge) | 1 : 135,20 |
-| Duplikasi ID / edge / self-loop / edge tidak valid | 0 / 0 / 0 / 0 |
-| Isolated nodes | 152 (15,2%) |
-| Ketidaksesuaian tahun sitasi (target lebih baru dari source) | 126 (1,72%) |
-| Missing value | `doi` 8 baris (0,8%); kolom lain lengkap |
+| Flag | Nilai saat ini | Arti |
+|---|---|---|
+| `DEMO` | `True` | 1 seed, 5 epoch, 1 kombinasi hyperparameter. Untuk uji alur, **bukan hasil final** |
+| `RUN_PCA` | `True` | jalankan eksperimen tambahan dengan embedding SciBERT yang direduksi PCA |
+| `RUN_SENSITIVITY` | `False` | ulang eksperimen tanpa 126 busur yang urutan tahunnya janggal |
 
-### Distribusi & outlier (metode IQR, outlier tidak dihapus)
+Dengan `DEMO = False`, notebook menjalankan 5 seed (42–46), maksimal 200 epoch, dan grid `lr ∈ {0.001, 0.005}` × `weight_decay ∈ {0, 0.0005}`. Semua hasil disimpan di memori dan ditampilkan di notebook, tidak diekspor ke file.
 
-| Atribut | Mean | Median | Max | Skewness | Outlier |
-|---|---|---|---|---|---|
-| `cited_by_count` | 6.602,8 | 4.022 | 165.142 | 8,58 | 103 (10,3%) |
-| `in_degree` | 7,34 | 3 | 131 | 4,43 | 79 (7,9%) |
-| `out_degree` | 7,34 | 3 | 168 | 5,01 | 41 (4,1%) |
+## Ringkasan metode
 
-Ketiga atribut **right-skewed**: segelintir paper (mis. *Attention Is All You Need*, BERT) menerima sitasi jauh lebih banyak daripada yang lain.
+| Skenario | Input simpul | Encoder | Decoder |
+|---|---|---|---|
+| M1 | 4 fitur struktur | GraphSAGE / GCN / GAT | MLP atas `[z_u, z_v]` |
+| M2 | embedding SciBERT 768-d | MLP (tanpa GNN) | MLP atas `[z_u, z_v]` |
+| M3 | struktur + SciBERT (772-d) | GraphSAGE / GCN / GAT | MLP atas `[z_u, z_v]` |
+| M4 | struktur + SciBERT (772-d) | GraphSAGE / GCN / GAT | MLP atas `[z_u, z_v, cos(s_u, s_v)]` |
 
-### Temuan penting untuk tahap berikutnya
-
-- **Graf sangat sparse dan imbalanced (1:135).** Perlu strategi *negative sampling* yang jelas saat membuat data latih/uji.
-- **15,2% node terisolasi.** Node ini tidak punya informasi struktural, sehingga fitur teks (judul/abstrak) bisa membantu.
-- **126 edge melanggar urutan waktu.** Perlu diputuskan: dibuang, atau dipertahankan (bisa karena preprint/versi paper), sebelum split temporal.
-- Distribusi derajat yang berekor panjang perlu diperhitungkan saat memilih fitur heuristik (Common Neighbors, Adamic-Adar, Preferential Attachment).
-
-## Rencana Selanjutnya
-
-- [ ] Tentukan penanganan edge yang tidak konsisten secara temporal
-- [ ] Split train/val/test (temporal atau acak) + negative sampling
-- [ ] Baseline heuristik: Common Neighbors, Jaccard, Adamic-Adar, Preferential Attachment
-- [ ] Model embedding / GNN (mis. Node2Vec, GCN/GraphSAGE), opsional dengan fitur teks abstrak
-- [ ] Evaluasi: AUC-ROC, Average Precision, Hits@K
-- [ ] Tulis laporan akhir
+- Fitur struktur: in-degree, out-degree (keduanya `log1p`), PageRank, clustering, lalu distandardisasi. Fitur dihitung ulang per fase dari graf yang boleh dilihat model.
+- Split busur 80/10/10 (train/val/test). Busur train dibagi lagi 70/30 menjadi *message edges* (untuk message passing) dan *supervision edges* (untuk loss). Notebook memeriksa bahwa tidak ada busur target yang bocor ke graf pesan.
+- Encoder berarah: setiap layer menjumlahkan transformasi diri, agregasi tetangga masuk, dan agregasi tetangga keluar. Proyeksi 128 → layer 128 → embedding 64.
+- Training: Adam, `BCEWithLogitsLoss`, sampel negatif 1:1 yang diambil ulang tiap epoch, early stopping berdasarkan validation AP (patience 20).
+- Evaluasi: AUC-ROC, Average Precision, serta Precision/Recall/Hits@{10, 20, 50} dari ranking semua kandidat target. Baseline pembanding: popularitas (in-degree target di graf train).
