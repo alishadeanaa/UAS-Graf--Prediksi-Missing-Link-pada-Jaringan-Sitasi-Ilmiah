@@ -10,7 +10,7 @@ Proyek UAS mata kuliah Graf Sains Data (S1 Sains Data, FMIPA Universitas Negeri 
 
 Proyek ini memprediksi hubungan sitasi yang tidak teramati (*missing link prediction*) pada graf berarah homogen. Simpulnya paper, dan busur `u → v` berarti paper `u` mengutip paper `v`. Model menggabungkan fitur struktur graf dengan representasi semantik judul dan abstrak dari SciBERT, lalu membandingkan tiga encoder GNN: GraphSAGE, GCN, dan GAT.
 
-Hasil penelitian dan analisisnya ada di **[LAPORAN_PENELITIAN.md](LAPORAN_PENELITIAN.md)**.
+Laporan hasil penelitian ada di **[LAPORAN_PENELITIAN.md](LAPORAN_PENELITIAN.md)**.
 
 ## Pertanyaan penelitian
 
@@ -99,3 +99,10 @@ Dengan `DEMO = False` (eksperimen penuh), notebook menjalankan 5 seed (42–46),
 - Encoder berarah: setiap layer menjumlahkan transformasi diri, agregasi tetangga masuk, dan agregasi tetangga keluar. Proyeksi 128 → layer 128 → embedding 64.
 - Training: Adam, `BCEWithLogitsLoss`, sampel negatif 1:1 yang diambil ulang tiap epoch, early stopping berdasarkan validation AP (patience 20).
 - Evaluasi: AUC-ROC, Average Precision, serta Precision/Recall/Hits@{10, 20, 50} dari ranking semua kandidat target. Baseline pembanding: popularitas (in-degree target di graf train).
+
+## Catatan teknis notebook utama
+
+- `notebooks/UAS_Graf_Kelompok 1.ipynb` masih diatur untuk eksperimen awal (`DEMO = True`). Bagian uji sensitivitas di notebook ini dimatikan secara default (`RUN_SENSITIVITY = False`).
+- **Sel ablasi fitur error saat Restart & Run All.** Sel yang menghitung `delta_AP` per seed memakai `baseline` yang hanya diindeks dengan `seed`, padahal tiap seed punya 3 arsitektur, sehingga muncul `InvalidIndexError`. Baseline perlu dicocokkan per `seed` dan `model`, seperti di sel `df_ablation` sebelumnya. Perbaiki sel ini sebelum menjalankan eksperimen penuh (`DEMO = False`).
+- Urutan eksekusi sel yang tersimpan tidak berurutan (sel bagian 13 dijalankan sebelum sel eksperimen terakhir), sehingga tabel pivot di bagian itu sedikit berbeda dari tabel hasil utama. Jalankan **Restart Kernel & Run All** sebelum mengambil hasil final.
+- Ada peringatan deprecation pandas (`DataFrameGroupBy.apply`) di analisis kesalahan. Peringatan ini tidak memengaruhi hasil.
