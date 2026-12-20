@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "protokol": "SENS_KEEP",
+    "arsitektur": "GraphSAGE",
+    "seed": 43,
+    "max_epoch": 200,
+    "patience": 20,
+    "grid": [
+      [
+        0.001,
+        0.0
+      ],
+      [
+        0.001,
+        0.0005
+      ],
+      [
+        0.005,
+        0.0
+      ],
+      [
+        0.005,
+        0.0005
+      ]
+    ],
+    "fingerprint_data": "d0b3ccc908026de18413e3b70338608d",
+    "lr": 0.005,
+    "wd": 0.0
+  },
+  "lr": 0.005,
+  "wd": 0.0,
+  "val_AP": 0.9434910923728173,
+  "best_epoch": 64,
+  "epoch_dijalankan": 84
+}
