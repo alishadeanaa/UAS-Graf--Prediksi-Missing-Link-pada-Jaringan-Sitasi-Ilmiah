@@ -1,9 +1,0 @@
-﻿fase,fitur,node_berubah,persen_node,rata2_abs_perubahan (node berubah),maks_abs_perubahan
-graf message (train_msg),in_degree,47.2,4.720000000000001,1.5722279240516321,8.4
-graf message (train_msg),out_degree,60.4,6.04,1.231401272373356,4.2
-graf message (train_msg),pagerank,1000.0,100.0,3.069529950783916e-05,0.0020372113815066836
-graf message (train_msg),clustering,167.8,16.78,0.025235296313213307,0.58
-graf training (train),in_degree,59.2,5.92,1.7679579806298047,11.6
-graf training (train),out_degree,78.6,7.859999999999999,1.332656862745098,5.8
-graf training (train),pagerank,1000.0,100.0,3.3814524845933057e-05,0.0030711543702643318
-graf training (train),clustering,251.4,25.14,0.016256764167220505,0.39590187590187587

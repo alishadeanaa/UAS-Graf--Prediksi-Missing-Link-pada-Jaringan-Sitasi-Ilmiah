@@ -1,0 +1,64 @@
+{
+  "signature": {
+    "protokol": "KEEP_judul",
+    "arsitektur": "GraphSAGE",
+    "seed": 46,
+    "max_epoch": 200,
+    "patience": 20,
+    "grid": [
+      [
+        0.001,
+        0.0
+      ],
+      [
+        0.001,
+        0.0005
+      ],
+      [
+        0.005,
+        0.0
+      ],
+      [
+        0.005,
+        0.0005
+      ]
+    ],
+    "fingerprint_data": "b5f1961c1c04de9c29dd84704059f32e",
+    "embedding": "emb_scibert_judul_l2.npy"
+  },
+  "lr": 0.001,
+  "wd": 0.0005,
+  "val_AP": 0.9288984900217645,
+  "best_epoch": 64,
+  "epoch_dijalankan": 84,
+  "grid_results": [
+    {
+      "lr": 0.001,
+      "wd": 0.0,
+      "val_AP": 0.9287672585954351,
+      "best_epoch": 65,
+      "epoch_dijalankan": 85
+    },
+    {
+      "lr": 0.001,
+      "wd": 0.0005,
+      "val_AP": 0.9288984900217645,
+      "best_epoch": 64,
+      "epoch_dijalankan": 84
+    },
+    {
+      "lr": 0.005,
+      "wd": 0.0,
+      "val_AP": 0.9270480493321827,
+      "best_epoch": 42,
+      "epoch_dijalankan": 62
+    },
+    {
+      "lr": 0.005,
+      "wd": 0.0005,
+      "val_AP": 0.92681689803071,
+      "best_epoch": 41,
+      "epoch_dijalankan": 61
+    }
+  ]
+}
